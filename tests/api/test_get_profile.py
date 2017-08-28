@@ -54,4 +54,4 @@ class TestLineBotApi(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.maAAin()
+    unittest.main()
