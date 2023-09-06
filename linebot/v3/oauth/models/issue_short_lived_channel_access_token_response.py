@@ -28,7 +28,7 @@ class IssueShortLivedChannelAccessTokenResponse(BaseModel):
     """
     access_token: StrictStr = Field(..., description="A short-lived channel access token. Valid for 30 days. Note: Channel access tokens cannot be refreshed. ")
     expires_in: StrictInt = Field(..., description="Time until channel access token expires in seconds from time the token is issued.")
-    token_type: StrictStr = Field(..., description="A token type. `Bearer`")
+    token_type: StrictStr = Field(..., description="Token type. The value is always `Bearer`.")
 
     __properties = ["access_token", "expires_in", "token_type"]
 
