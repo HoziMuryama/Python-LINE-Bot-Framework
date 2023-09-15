@@ -21,6 +21,7 @@ import json
 from typing import List, Optional
 from pydantic.v1 import BaseModel, Field, StrictStr, conlist
 from linebot.v3.messaging.models.error_detail import ErrorDetail
+from linebot.v3.messaging.models.sent_message import SentMessage
 
 class ErrorResponse(BaseModel):
     """
@@ -29,8 +30,9 @@ class ErrorResponse(BaseModel):
     """
     message: StrictStr = Field(..., description="Message containing information about the error.")
     details: Optional[conlist(ErrorDetail)] = Field(None, description="An array of error details. If the array is empty, this property will not be included in the response.")
+    sent_messages: Optional[conlist(SentMessage, max_items=5, min_items=1)] = Field(None, alias="sentMessages", description="Array of sent messages.")
 
-    __properties = ["message", "details"]
+    __properties = ["message", "details", "sentMessages"]
 
     class Config:
         """Pydantic configuration"""
@@ -63,6 +65,13 @@ class ErrorResponse(BaseModel):
                 if _item:
                     _items.append(_item.to_dict())
             _dict['details'] = _items
+        # override the default output from pydantic.v1 by calling `to_dict()` of each item in sent_messages (list)
+        _items = []
+        if self.sent_messages:
+            for _item in self.sent_messages:
+                if _item:
+                    _items.append(_item.to_dict())
+            _dict['sentMessages'] = _items
         return _dict
 
     @classmethod
@@ -76,7 +85,8 @@ class ErrorResponse(BaseModel):
 
         _obj = ErrorResponse.parse_obj({
             "message": obj.get("message"),
-            "details": [ErrorDetail.from_dict(_item) for _item in obj.get("details")] if obj.get("details") is not None else None
+            "details": [ErrorDetail.from_dict(_item) for _item in obj.get("details")] if obj.get("details") is not None else None,
+            "sent_messages": [SentMessage.from_dict(_item) for _item in obj.get("sentMessages")] if obj.get("sentMessages") is not None else None
         })
         return _obj
 
