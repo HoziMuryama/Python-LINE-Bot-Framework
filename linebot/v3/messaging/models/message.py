@@ -53,6 +53,7 @@ class Message(BaseModel):
         'sticker': 'StickerMessage',
         'template': 'TemplateMessage',
         'text': 'TextMessage',
+        'textV2': 'TextMessageV2',
         'video': 'VideoMessage'
     }
 
@@ -74,7 +75,7 @@ class Message(BaseModel):
         return json.dumps(self.to_dict())
 
     @classmethod
-    def from_json(cls, json_str: str) -> Union(AudioMessage, FlexMessage, ImageMessage, ImagemapMessage, LocationMessage, StickerMessage, TemplateMessage, TextMessage, VideoMessage):
+    def from_json(cls, json_str: str) -> Union(AudioMessage, FlexMessage, ImageMessage, ImagemapMessage, LocationMessage, StickerMessage, TemplateMessage, TextMessage, TextMessageV2, VideoMessage):
         """Create an instance of Message from a JSON string"""
         return cls.from_dict(json.loads(json_str))
 
@@ -93,7 +94,7 @@ class Message(BaseModel):
         return _dict
 
     @classmethod
-    def from_dict(cls, obj: dict) -> Union(AudioMessage, FlexMessage, ImageMessage, ImagemapMessage, LocationMessage, StickerMessage, TemplateMessage, TextMessage, VideoMessage):
+    def from_dict(cls, obj: dict) -> Union(AudioMessage, FlexMessage, ImageMessage, ImagemapMessage, LocationMessage, StickerMessage, TemplateMessage, TextMessage, TextMessageV2, VideoMessage):
         """Create an instance of Message from a dict"""
         # look up the object type based on discriminator mapping
         object_type = cls.get_discriminator_value(obj)
