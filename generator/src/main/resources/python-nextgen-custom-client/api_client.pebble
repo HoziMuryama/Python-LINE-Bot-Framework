@@ -1,6 +1,6 @@
 # coding: utf-8
 
-{{>partial_header}}
+{% include "partial_header.pebble" %}
 
 import atexit
 import datetime
@@ -13,18 +13,16 @@ import re
 import tempfile
 
 from urllib.parse import quote
-{{#tornado}}
-import tornado.gen
-{{/tornado}}
-
-from {{packageName}}.configuration import Configuration
-from {{packageName}}.api_response import ApiResponse
-import {{modelPackage}}
-from {{packageName}} import async_rest
-from {{packageName}}.exceptions import ApiValueError, ApiException
+{% if tornado %}import tornado.gen
+{% endif %}
+from {{ packageName }}.configuration import Configuration
+from {{ packageName }}.api_response import ApiResponse
+import {{ modelPackage }}
+from {{ packageName }} import rest
+from {{ packageName }}.exceptions import ApiValueError, ApiException
 from linebot.__about__ import __version__
 
-class AsyncApiClient(object):
+class ApiClient(object):
     """Generic API client for OpenAPI client library builds.
 
     OpenAPI generic API client. This client handles the client-
@@ -63,38 +61,31 @@ class AsyncApiClient(object):
         self.configuration = configuration
         self.pool_threads = pool_threads
 
-        self.rest_client = async_rest.RESTClientObject(configuration)
+        self.rest_client = rest.RESTClientObject(configuration)
         self.default_headers = {}
         if header_name is not None:
             self.default_headers[header_name] = header_value
-        {{#authMethods}}
-        {{#isBasicBearer}}
-        self.default_headers['Authorization'] = 'Bearer {{access_token}}' + configuration.access_token
-        {{/isBasicBearer}}
-        {{^isBasicBearer}}
-        self.default_headers['Authorization'] = 'Basic {{access_token}}' + configuration.access_token
-        {{/isBasicBearer}}
-        {{/authMethods}}
-        self.cookie = cookie
+{% for authMethod in authMethods %}{% if authMethod.isBasicBearer %}        self.default_headers['Authorization'] = 'Bearer {{ access_token }}' + configuration.access_token
+{% endif %}{% if not authMethod.isBasicBearer %}        self.default_headers['Authorization'] = 'Basic {{ access_token }}' + configuration.access_token
+{% endif %}{% endfor %}        self.cookie = cookie
         # Set default User-Agent.
         self.user_agent = f"line-bot-sdk-python/{__version__}"
         self.client_side_validation = configuration.client_side_validation
 
-    async def __aenter__(self):
+{% if asyncio %}    async def __aenter__(self):
         return self
 
     async def __aexit__(self, exc_type, exc_value, traceback):
         await self.close()
-
-    def __enter__(self):
+{% endif %}{% if not asyncio %}    def __enter__(self):
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
-
-    async def close(self):
-        await self.rest_client.close()
-        if self._pool:
+{% endif %}
+    {% if asyncio %}async {% endif %}def close(self):
+{% if asyncio %}        await self.rest_client.close()
+{% endif %}        if self._pool:
             self._pool.close()
             self._pool.join()
             self._pool = None
@@ -150,10 +141,8 @@ class AsyncApiClient(object):
         """
         cls._default = default
 
-    {{#tornado}}
-    @tornado.gen.coroutine
-    {{/tornado}}
-    async def __call_api(
+{% if tornado %}    @tornado.gen.coroutine
+{% endif %}    {% if asyncio %}async {% endif %}def __call_api(
             self, resource_path, method, path_params=None,
             query_params=None, header_params=None, body=None, post_params=None,
             files=None, response_types_map=None, auth_settings=None,
@@ -181,7 +170,7 @@ class AsyncApiClient(object):
             for k, v in path_params:
                 # specified safe chars, encode everything
                 resource_path = resource_path.replace(
-                    '{%s}' % k,
+                    {% verbatim %}'{%s}'{% endverbatim %} % k,
                     quote(str(v), safe=config.safe_chars_for_path_param)
                 )
 
@@ -219,7 +208,7 @@ class AsyncApiClient(object):
 
         try:
             # perform request and return response
-            response_data = await {{#tornado}}yield {{/tornado}}self.request(
+            response_data = {% if asyncio %}await {% endif %}{% if tornado %}yield {% endif %}self.request(
                 method, url,
                 query_params=query_params,
                 headers=header_params,
@@ -256,25 +245,21 @@ class AsyncApiClient(object):
           else:
               return_data = None
 
-{{^tornado}}
-        if _return_http_data_only:
+{% if not tornado %}        if _return_http_data_only:
             return return_data
         else:
             return ApiResponse(status_code = response_data.status,
                            data = return_data,
                            headers = response_data.getheaders(),
                            raw_data = response_data.data)
-{{/tornado}}
-{{#tornado}}
-        if _return_http_data_only:
+{% endif %}{% if tornado %}        if _return_http_data_only:
             raise tornado.gen.Return(return_data)
         else:
             raise tornado.gen.Return(ApiResponse(status_code = response_data.status,
                                                  data = return_data,
                                                  headers = response_data.getheaders(),
                                                  raw_data = response_data.data))
-{{/tornado}}
-
+{% endif %}
     def sanitize_for_serialization(self, obj):
         """Builds a JSON POST object.
 
@@ -363,7 +348,7 @@ class AsyncApiClient(object):
             if klass in self.NATIVE_TYPES_MAPPING:
                 klass = self.NATIVE_TYPES_MAPPING[klass]
             else:
-                klass = getattr({{modelPackage}}, klass)
+                klass = getattr({{ modelPackage }}, klass)
 
         if klass in self.PRIMITIVE_TYPES:
             return self.__deserialize_primitive(data, klass)
@@ -676,15 +661,6 @@ class AsyncApiClient(object):
         elif auth_setting['in'] == 'header':
             if auth_setting['type'] != 'http-signature':
                 headers[auth_setting['key']] = auth_setting['value']
-            {{#hasHttpSignatureMethods}}
-            else:
-                # The HTTP signature scheme requires multiple HTTP headers
-                # that are calculated dynamically.
-                signing_info = self.configuration.signing_info
-                auth_headers = signing_info.get_http_signature_headers(
-                resource_path, method, headers, body, queries)
-                headers.update(auth_headers)
-            {{/hasHttpSignatureMethods}}
         elif auth_setting['in'] == 'query':
             queries.append((auth_setting['key'], auth_setting['value']))
         else:
@@ -749,7 +725,7 @@ class AsyncApiClient(object):
         except ImportError:
             return string
         except ValueError:
-            raise async_rest.ApiException(
+            raise rest.ApiException(
                 status=0,
                 reason="Failed to parse `{0}` as date object".format(string)
             )
@@ -767,7 +743,7 @@ class AsyncApiClient(object):
         except ImportError:
             return string
         except ValueError:
-            raise async_rest.ApiException(
+            raise rest.ApiException(
                 status=0,
                 reason=(
                     "Failed to parse `{0}` as datetime object"

@@ -1,6 +1,6 @@
 # coding: utf-8
 
-{{>partial_header}}
+{% include "partial_header.pebble" %}
 
 import io
 import json
@@ -11,7 +11,7 @@ import ssl
 import aiohttp
 from urllib.parse import urlencode, quote_plus
 
-from {{packageName}}.exceptions import ApiException, ApiValueError
+from {{ packageName }}.exceptions import ApiException, ApiValueError
 
 logger = logging.getLogger(__name__)
 

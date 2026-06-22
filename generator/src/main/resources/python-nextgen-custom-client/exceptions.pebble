@@ -1,6 +1,6 @@
 # coding: utf-8
 
-{{>partial_header}}
+{% include "partial_header.pebble" %}
 
 class OpenApiException(Exception):
     """The base exception class for all OpenAPIExceptions"""
